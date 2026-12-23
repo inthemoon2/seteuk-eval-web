@@ -25,6 +25,7 @@ function doPost(e) {
     if (action === "submitEvaluation") return jsonResponse(handleSubmitEvaluation(payload));
     if (action === "adminLogin") return jsonResponse(handleAdminData(payload));
     if (action === "generateDraft") return jsonResponse(handleGenerateDraft(payload));
+    if (action === "checkForbiddenWords") return jsonResponse(handleCheckForbiddenWords(payload));
     if (action === "saveDraft") return jsonResponse(handleSaveDraft(payload));
 
     return jsonResponse({ ok: false, error: "알 수 없는 action입니다." });
@@ -49,16 +50,36 @@ function getSpreadsheet() {
   return SpreadsheetApp.openById(id);
 }
 
+function safeEquals_(a, b) {
+  const s1 = String(a || "");
+  const s2 = String(b || "");
+  if (s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i++) {
+    diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function sanitizeCell_(value) {
+  const str = String(value ?? "");
+  return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+}
+
+function truncate_(value, maxLen) {
+  return String(value ?? "").trim().slice(0, maxLen);
+}
+
 function verifyAdmin(password) {
   const saved = getProps().getProperty("ADMIN_PASSWORD");
-  if (!saved || password !== saved) {
-    throw new Error("관리자 비밀번호가 올바르지 않습니다.");
+  if (!saved || !safeEquals_(password, saved)) {
+    throw new Error("관리자 인증에 실패했습니다.");
   }
 }
 
 function handleSubmitEvaluation(payload) {
   const classCode = getProps().getProperty("CLASS_CODE") || "";
-  if (classCode && String(payload.classCode) !== String(classCode)) {
+  if (classCode && !safeEquals_(payload.classCode, classCode)) {
     return { ok: false, error: "학급코드가 올바르지 않습니다." };
   }
 
@@ -71,19 +92,19 @@ function handleSubmitEvaluation(payload) {
     const now = new Date();
     sheet.appendRow([
       now,
-      payload.subject,
-      payload.class_no,
-      payload.student_id,
-      payload.name,
-      payload.rubric_1,
-      payload.rubric_2,
-      payload.rubric_3,
-      payload.rubric_4,
-      payload.rubric_5,
-      payload.q_topic,
-      payload.q_process,
-      payload.q_trouble,
-      payload.q_reflection,
+      sanitizeCell_(truncate_(payload.subject, 50)),
+      sanitizeCell_(truncate_(payload.class_no, 10)),
+      sanitizeCell_(truncate_(payload.student_id, 20)),
+      sanitizeCell_(truncate_(payload.name, 30)),
+      Math.min(4, Math.max(1, Number(payload.rubric_1) || 1)),
+      Math.min(4, Math.max(1, Number(payload.rubric_2) || 1)),
+      Math.min(4, Math.max(1, Number(payload.rubric_3) || 1)),
+      Math.min(4, Math.max(1, Number(payload.rubric_4) || 1)),
+      Math.min(4, Math.max(1, Number(payload.rubric_5) || 1)),
+      sanitizeCell_(truncate_(payload.q_topic, 600)),
+      sanitizeCell_(truncate_(payload.q_process, 800)),
+      sanitizeCell_(truncate_(payload.q_trouble, 600)),
+      sanitizeCell_(truncate_(payload.q_reflection, 600)),
       "",
       "",
       ""
@@ -147,6 +168,80 @@ function handleGenerateDraft(payload) {
       : "";
 
   return { ok: true, draft };
+}
+
+/**
+ * Claude API 기반 학생 답변 금지어(기재금지·부적절 표현) 검사
+ */
+function handleCheckForbiddenWords(payload) {
+  const props = getProps();
+  const classCode = props.getProperty("CLASS_CODE") || "";
+  const adminPw = props.getProperty("ADMIN_PASSWORD") || "";
+  const isAuthorized =
+    (adminPw && safeEquals_(payload.password, adminPw)) ||
+    (classCode && safeEquals_(payload.classCode, classCode));
+  if (!isAuthorized) {
+    return { ok: false, error: "인증이 필요합니다. (학급코드 또는 관리자 비밀번호 확인)" };
+  }
+
+  const apiKey = props.getProperty("ANTHROPIC_API_KEY");
+  if (!apiKey) {
+    return { ok: false, error: "ANTHROPIC_API_KEY가 설정되지 않았습니다." };
+  }
+
+  const customWords = Array.isArray(payload.customWords) && payload.customWords.length
+    ? payload.customWords.join(", ")
+    : "없음";
+
+  const prompt = [
+    "너는 한국 고등학교 교과 세특 자기평가서 검수 전문가야.",
+    "아래 학생 답변에서 금지어 또는 부적절한 표현이 포함되었는지 검사해 줘.",
+    "검사 기준:",
+    "1. 학교생활기록부(NEIS) 기재 금지 표현 (사교육/학원명, 특정 대학·기관명, 외부 대회·수상, 어학시험/자격증, 수능/모의고사 성적 등)",
+    "2. 욕설, 비속어, 혐오 표현, 장난성·부적절한 표현",
+    `3. 교사 지정 추가 금지어: ${customWords}`,
+    "반드시 아래 JSON 형식으로만 응답해 (코드블록 없이 순수 JSON):",
+    '{"hasForbidden": true 또는 false, "items": [{"word": "발견된 표현", "category": "기재금지|비속어|사용자금지어", "reason": "짧은 사유", "suggestion": "대체 표현 제안"}]}',
+    "--- 학생 답변 ---",
+    `Q1(주제): ${payload.q_topic || ""}`,
+    `Q2(과정): ${payload.q_process || ""}`,
+    `Q3(해결): ${payload.q_trouble || ""}`,
+    `Q4(성찰): ${payload.q_reflection || ""}`
+  ].join("\n");
+
+  const url = "https://api.anthropic.com/v1/messages";
+  const res = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    },
+    payload: JSON.stringify({
+      model: "claude-3-5-sonnet-latest",
+      max_tokens: 800,
+      messages: [{ role: "user", content: prompt }]
+    }),
+    muteHttpExceptions: true
+  });
+
+  const data = JSON.parse(res.getContentText());
+  const rawText =
+    data.content && data.content[0] && data.content[0].text
+      ? data.content[0].text.trim()
+      : "{}";
+
+  try {
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+    const result = JSON.parse(cleaned);
+    return {
+      ok: true,
+      hasForbidden: Boolean(result.hasForbidden),
+      items: Array.isArray(result.items) ? result.items : []
+    };
+  } catch (e) {
+    return { ok: true, hasForbidden: false, items: [], raw: rawText };
+  }
 }
 
 function handleSaveDraft(payload) {
