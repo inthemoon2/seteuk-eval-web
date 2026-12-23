@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교과 세특 자기평가서 작성</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">세특</span>
+        <span>교과 세특 자기평가서</span>
+      </div>
+      <nav class="nav-links">
+        <a href="index.html" class="btn btn-sm btn-primary">학생 제출 페이지</a>
+        <a href="admin.html" class="btn btn-sm">교사용 대시보드</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card hero">
+      <h1>교과 세부능력 및 특기사항 자기평가서</h1>
+      <p class="card-subtitle" style="margin-bottom: 10px;">
+        한 학기 동안의 탐구·수행 활동을 바탕으로 스스로의 성장과 역량을 정리해 주세요. (소요 시간 약 5~10분)
+      </p>
+      <div class="alert alert-info" style="margin-bottom: 0;">
+        현재 <strong>가상 데이터 체험 모드</strong>입니다. 테스트 학급코드: <strong>2026</strong> (제출 시 브라우저에 저장되어 교사용 대시보드에 바로 반영됩니다.)
+      </div>
+    </section>
+
+    <form id="evalForm" novalidate>
+      <div id="formError" class="alert alert-danger hidden"></div>
+
+      <!-- 1. 기본 정보 -->
+      <section class="card">
+        <h2 class="card-title">1. 기본 정보</h2>
+        <p class="card-subtitle">본인의 과목, 학급코드, 학번, 이름을 정확히 입력해 주세요.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="subject">과목 선택 *</label>
+            <select id="subject" class="select" required></select>
+          </div>
+          <div class="field">
+            <label for="classCode">학급코드 *</label>
+            <input id="classCode" class="input" type="text" placeholder="예: 2026" required />
+          </div>
+          <div class="field">
+            <label for="studentId">학번 *</label>
+            <input id="studentId" class="input" type="text" inputmode="numeric" placeholder="예: 20104" required />
+            <div class="hint">명단의 미제출자 예시: 정보(20104 최민수, 20105 정하은, 20203 조현우, 20205 임예준) / 인공지능 기초(30104 홍태양)</div>
+          </div>
+          <div class="field">
+            <label for="studentName">이름 *</label>
+            <input id="studentName" class="input" type="text" placeholder="예: 최민수" required />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 핵심역량 체크리스트 -->
+      <section class="card">
+        <h2 class="card-title">2. 교과 핵심역량 자기평가 (루브릭)</h2>
+        <p class="card-subtitle">각 항목에 대해 본인의 참여 및 성장 수준을 선택해 주세요.</p>
+        <div id="rubricContainer"></div>
+      </section>
+
+      <!-- 3. 서술형 문항 -->
+      <section class="card">
+        <h2 class="card-title">3. 주제 및 탐구활동 서술형 문항</h2>
+        <p class="card-subtitle">구체적인 활동 내용, 사용한 개념·도구, 본인의 역할을 중심으로 작성해 주세요.</p>
+
+        <div class="field">
+          <label for="qTopic">Q1. 탐구 주제 및 선정 동기 *</label>
+          <textarea id="qTopic" class="textarea" maxlength="600" placeholder="어떤 주제를 탐구했으며, 왜 이 주제를 선택했나요?" required></textarea>
+          <div class="char-counter"><span id="qTopicCount">0</span> / 600자</div>
+        </div>
+
+        <div class="field">
+          <label for="qProcess">Q2. 수행 과정 및 본인의 역할 (사용 개념/도구 포함) *</label>
+          <textarea id="qProcess" class="textarea" maxlength="800" placeholder="어떤 과정으로 진행했고, 모둠 또는 개인 활동에서 본인은 어떤 역할을 맡았나요?" required></textarea>
+          <div class="char-counter"><span id="qProcessCount">0</span> / 800자</div>
+        </div>
+
+        <div class="field">
+          <label for="qTrouble">Q3. 어려웠던 점과 해결 과정 *</label>
+          <textarea id="qTrouble" class="textarea" maxlength="600" placeholder="활동 중 겪은 문제나 시행착오는 무엇이었고, 어떻게 해결했나요?" required></textarea>
+          <div class="char-counter"><span id="qTroubleCount">0</span> / 600자</div>
+        </div>
+
+        <div class="field" style="margin-bottom: 0;">
+          <label for="qReflection">Q4. 배우고 느낀 점 및 진로/교과 연계 *</label>
+          <textarea id="qReflection" class="textarea" maxlength="600" placeholder="이 활동을 통해 새롭게 깨달은 점이나 진로/다른 교과와 연결해 보고 싶은 내용을 적어 주세요." required></textarea>
+          <div class="char-counter"><span id="qReflectionCount">0</span> / 600자</div>
+        </div>
+      </section>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="reset" class="btn">초기화</button>
+        <button type="submit" class="btn btn-primary" style="min-width: 160px;">자기평가서 제출하기</button>
+      </div>
+    </form>
+
+    <!-- 제출 완료 화면 -->
+    <section id="completeCard" class="card hidden" style="text-align: center; padding: 40px 24px;">
+      <div class="badge badge-success" style="font-size: 14px; padding: 6px 14px; margin-bottom: 14px;">제출 완료</div>
+      <h2 class="card-title" style="font-size: 22px;">자기평가서가 정상적으로 접수되었습니다.</h2>
+      <p id="completeSummary" class="card-subtitle" style="margin-top: 8px;"></p>
+      <div style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;">
+        <button id="writeAnotherBtn" type="button" class="btn">새 응답 작성</button>
+        <a href="admin.html" class="btn btn-primary">교사용 대시보드에서 확인</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="mock-data.js"></script>
+  <script>
+    (function () {
+      const store = window.SeteukStore;
+      const subjectEl = document.getElementById("subject");
+      const rubricContainer = document.getElementById("rubricContainer");
+      const form = document.getElementById("evalForm");
+      const errorBox = document.getElementById("formError");
+      const completeCard = document.getElementById("completeCard");
+      const completeSummary = document.getElementById("completeSummary");
+
+      // 과목 옵션 채우기
+      store.CONFIG.subjects.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        subjectEl.appendChild(opt);
+      });
+
+      // 루브릭 문항 렌더링
+      store.CONFIG.rubrics.forEach((r, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "rubric-item";
+        const optionsHtml = store.CONFIG.scaleLabels
+          .map(
+            (opt) => `
+            <label class="rubric-option">
+              <input type="radio" name="${r.id}" value="${opt.value}" required />
+              <span>${opt.text}</span>
+            </label>`
+          )
+          .join("");
+        wrap.innerHTML = `
+          <div class="rubric-q">${idx + 1}. ${r.label} — <span style="font-weight:400; color:#64748b;">${r.desc}</span></div>
+          <div class="rubric-options">${optionsHtml}</div>
+        `;
+        rubricContainer.appendChild(wrap);
+      });
+
+      // 글자 수 카운터
+      [
+        ["qTopic", "qTopicCount"],
+        ["qProcess", "qProcessCount"],
+        ["qTrouble", "qTroubleCount"],
+        ["qReflection", "qReflectionCount"]
+      ].forEach(([inputId, countId]) => {
+        const input = document.getElementById(inputId);
+        const count = document.getElementById(countId);
+        input.addEventListener("input", () => {
+          count.textContent = input.value.length;
+        });
+      });
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        errorBox.classList.add("hidden");
+
+        const subject = subjectEl.value;
+        const classCode = document.getElementById("classCode").value.trim();
+        const studentId = document.getElementById("studentId").value.trim();
+        const name = document.getElementById("studentName").value.trim();
+
+        if (classCode !== store.CONFIG.classCode) {
+          return showError(`학급코드가 올바르지 않습니다. (테스트 코드: ${store.CONFIG.classCode})`);
+        }
+        if (!studentId || !name) {
+          return showError("학번과 이름을 모두 입력해 주세요.");
+        }
+
+        const rubrics = {};
+        for (const r of store.CONFIG.rubrics) {
+          const checked = form.querySelector(`input[name="${r.id}"]:checked`);
+          if (!checked) {
+            return showError(`핵심역량 항목 '${r.label}'을(를) 선택해 주세요.`);
+          }
+          rubrics[r.id] = Number(checked.value);
+        }
+
+        const q_topic = document.getElementById("qTopic").value.trim();
+        const q_process = document.getElementById("qProcess").value.trim();
+        const q_trouble = document.getElementById("qTrouble").value.trim();
+        const q_reflection = document.getElementById("qReflection").value.trim();
+
+        if (!q_topic || !q_process || !q_trouble || !q_reflection) {
+          return showError("모든 서술형 문항을 작성해 주세요.");
+        }
+
+        // 학번 5자리(예: 20104)에서 반 추출, 없으면 '1'
+        const classNo = studentId.length >= 3 ? String(Number(studentId.slice(1, 3))) : "1";
+        const now = store.formatNow();
+
+        store.addResponse({
+          timestamp: now,
+          subject,
+          class_no: classNo,
+          student_id: studentId,
+          name,
+          ...rubrics,
+          q_topic,
+          q_process,
+          q_trouble,
+          q_reflection,
+          ai_draft: "",
+          final_draft: ""
+        });
+
+        completeSummary.textContent = `[${subject}] ${studentId} ${name} 학생의 자기평가서가 ${now}에 제출되었습니다.`;
+        form.classList.add("hidden");
+        completeCard.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("writeAnotherBtn").addEventListener("click", () => {
+        form.reset();
+        ["qTopicCount", "qProcessCount", "qTroubleCount", "qReflectionCount"].forEach((id) => {
+          document.getElementById(id).textContent = "0";
+        });
+        completeCard.classList.add("hidden");
+        form.classList.remove("hidden");
+      });
+    })();
+  </script>
+</body>
+</html>

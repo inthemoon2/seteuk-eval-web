@@ -1,0 +1,6 @@
+.clasp.json
+.clasprc.json
+.vercel/
+node_modules/
+.DS_Store
+Thumbs.db
